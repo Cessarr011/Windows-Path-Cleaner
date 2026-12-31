@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor Forense de Rutas | Win + R</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuentes Inter y JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        win: {
+                            blue: '#0067C0',
+                            blueHover: '#005A9E',
+                            blueDark: '#4CC2FF',
+                            blueDarkHover: '#3FB1EB',
+                            bgLight: '#F3F3F3',
+                            cardLight: '#FFFFFF',
+                            bgDark: '#1C1C1C',
+                            cardDark: '#272727',
+                            surfaceLight: '#F9F9F9',
+                            surfaceDark: '#202020',
+                            borderLight: '#E5E5E5',
+                            borderDark: '#383838'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Barra de desplazamiento sutil estilo Windows 11 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.35);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.55);
+        }
+        /* Estilo de tecla física para el atajo Win + R */
+        kbd {
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.14);
+        }
+        .dark kbd {
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+        }
+        /* Efecto Mica sutil en el encabezado */
+        .mica-card {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+    </style>
+</head>
+<body class="bg-win-bgLight dark:bg-win-bgDark text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200 flex flex-col">
+
+    <!-- Contenedor principal -->
+    <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-7 sm:py-9 flex-grow">
+
+        <!-- Encabezado -->
+        <header class="flex items-center justify-between gap-4 mb-6">
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-win-blue dark:bg-win-blueDark/15 flex items-center justify-center text-white dark:text-win-blueDark shadow-sm border border-transparent dark:border-win-blueDark/30 shrink-0">
+                    <!-- Icono SVG de carpeta y comando -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
+                        <path d="m10 13 3-3 3 3"/>
+                        <path d="M13 10v6"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-2xl font-bold tracking-tight leading-tight">Gestor de Rutas para Ejecutar</h1>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                        Limpieza estricta para <span class="font-medium text-slate-700 dark:text-slate-300">csrss.exe</span>, <span class="font-medium text-slate-700 dark:text-slate-300">DiagTrack</span> y <span class="font-medium text-slate-700 dark:text-slate-300">Prefetch (SysMain)</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Botón de cambio de tema (Claro / Oscuro) -->
+            <button id="themeToggle" type="button" title="Cambiar tema claro/oscuro" class="p-2.5 rounded-xl bg-win-cardLight dark:bg-win-cardDark border border-win-borderLight dark:border-win-borderDark hover:bg-slate-100 dark:hover:bg-neutral-700 transition-colors focus:outline-none focus:ring-2 focus:ring-win-blue dark:focus:ring-win-blueDark shrink-0">
+                <!-- Sol (visible en oscuro) -->
+                <svg class="w-5 h-5 hidden dark:block text-amber-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+                <!-- Luna (visible en claro) -->
+                <svg class="w-5 h-5 block dark:hidden text-slate-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                </svg>
+            </button>
+        </header>
+
+        <!-- Recordatorio visual discreto de Win + R -->
+        <div class="mb-5 p-3.5 rounded-xl bg-blue-50/80 dark:bg-sky-950/25 border border-blue-200/70 dark:border-sky-800/45 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2 text-xs sm:text-sm text-blue-900 dark:text-sky-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0 text-win-blue dark:text-win-blueDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+                </svg>
+                <span>Abrir en Windows: copia la ruta limpia y úsala en <strong>Ejecutar</strong></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-medium text-slate-700 dark:text-slate-200">
+                <kbd class="px-2 py-0.5 sm:py-1 rounded-md bg-white dark:bg-neutral-800 border border-slate-300 dark:border-neutral-600">Win</kbd>
+                <span>+</span>
+                <kbd class="px-2 py-0.5 sm:py-1 rounded-md bg-white dark:bg-neutral-800 border border-slate-300 dark:border-neutral-600">R</kbd>
+                <span class="mx-0.5 text-slate-400">→</span>
+                <kbd class="px-2 py-0.5 sm:py-1 rounded-md bg-white dark:bg-neutral-800 border border-slate-300 dark:border-neutral-600">Ctrl</kbd>
+                <span>+</span>
+                <kbd class="px-2 py-0.5 sm:py-1 rounded-md bg-white dark:bg-neutral-800 border border-slate-300 dark:border-neutral-600">V</kbd>
+                <span class="mx-0.5 text-slate-400">→</span>
+                <kbd class="px-2 py-0.5 sm:py-1 rounded-md bg-white dark:bg-neutral-800 border border-slate-300 dark:border-neutral-600">Enter</kbd>
+            </div>
+        </div>
+
+        <!-- Tarjeta principal de trabajo -->
+        <main class="mica-card bg-win-cardLight dark:bg-win-cardDark border border-win-borderLight dark:border-win-borderDark rounded-2xl shadow-sm p-5 sm:p-6 space-y-6">
+
+            <!-- Sección de Entrada -->
+            <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <label for="inputPaths" class="text-sm font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                        Volcado / Texto de entrada
+                        <span id="filterStatusBadge" class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full transition-all"></span>
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <button id="pasteBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-neutral-700 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+                            Pegar
+                        </button>
+                        <button id="clearBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-red-50 hover:text-red-600 dark:bg-neutral-800 dark:hover:bg-red-950/40 dark:hover:text-red-400 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-neutral-700 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                            Limpiar
+                        </button>
+                    </div>
+                </div>
+
+                <textarea
+                    id="inputPaths"
+                    rows="5"
+                    spellcheck="false"
+                    placeholder="Pega aquí texto de Csrss.exe, DiagTrack o Prefetch (SysMain). Ejemplo:
+[2026-12-31] \Device\HarddiskVolume3\Windows\System32\cmd.exe
+\??\C:\Users\Admin\AppData\Local\Temp\archivo con espacios.exe
+\SystemRoot\System32\drivers\etc\hosts
+Texto basura sin rutas (se borrará automáticamente)"
+                    class="w-full p-3.5 rounded-xl font-mono text-xs sm:text-sm bg-win-surfaceLight dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-win-blue dark:focus:ring-win-blueDark focus:border-transparent transition-all placeholder:text-slate-400 dark:placeholder:text-neutral-500 resize-y"
+                ></textarea>
+
+                <!-- Aviso visual cuando se descarta o filtra texto -->
+                <div id="filterAlertBanner" class="hidden mt-2.5 px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-2 border transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>
+                    </svg>
+                    <span id="filterAlertText"></span>
+                </div>
+            </div>
+
+            <!-- Panel de Opciones: Unidad NT + Interruptores para Win + R -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                <!-- Selector rápido de letra de unidad para \Device\HarddiskVolumeX\ -->
+                <div class="lg:col-span-4 flex flex-col justify-between p-3 rounded-xl bg-slate-50 dark:bg-neutral-800/60 border border-slate-200/80 dark:border-neutral-700/80">
+                    <span class="text-xs font-medium text-slate-600 dark:text-slate-300 mb-2">Unidad para <code class="font-mono text-[11px] bg-slate-200/70 dark:bg-neutral-700 px-1 rounded">HarddiskVolumeX</code></span>
+                    <div id="driveSelector" class="grid grid-cols-5 gap-1.5" role="group" aria-label="Seleccionar letra de unidad">
+                        <button type="button" data-drive="C:" class="drive-btn py-1.5 rounded-lg text-xs font-mono font-semibold transition-all bg-win-blue text-white dark:bg-win-blueDark dark:text-slate-950 shadow-sm">C:</button>
+                        <button type="button" data-drive="D:" class="drive-btn py-1.5 rounded-lg text-xs font-mono font-semibold transition-all bg-white dark:bg-neutral-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-neutral-600 hover:bg-slate-100 dark:hover:bg-neutral-600">D:</button>
+                        <button type="button" data-drive="E:" class="drive-btn py-1.5 rounded-lg text-xs font-mono font-semibold transition-all bg-white dark:bg-neutral-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-neutral-600 hover:bg-slate-100 dark:hover:bg-neutral-600">E:</button>
+                        <button type="button" data-drive="F:" class="drive-btn py-1.5 rounded-lg text-xs font-mono font-semibold transition-all bg-white dark:bg-neutral-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-neutral-600 hover:bg-slate-100 dark:hover:bg-neutral-600">F:</button>
+                        <button type="button" data-drive="G:" class="drive-btn py-1.5 rounded-lg text-xs font-mono font-semibold transition-all bg-white dark:bg-neutral-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-neutral-600 hover:bg-slate-100 dark:hover:bg-neutral-600">G:</button>
+                    </div>
+                </div>
+
+                <!-- Interruptor: Comillas automáticas si hay espacios -->
+                <label class="lg:col-span-4 flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-neutral-800/60 border border-slate-200/80 dark:border-neutral-700/80 cursor-pointer hover:border-slate-300 dark:hover:border-neutral-600 transition-colors select-none">
+                    <div class="pr-3">
+                        <span class="block text-xs sm:text-sm font-medium">Comillas si hay espacios</span>
+                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Envuelve rutas con espacios en <code class="font-mono">"..."</code></span>
+                    </div>
+                    <div class="relative inline-flex items-center shrink-0">
+                        <input type="checkbox" id="optAutoQuotes" checked class="sr-only peer">
+                        <div class="w-9 h-5 bg-slate-300 dark:bg-neutral-600 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-win-blue dark:peer-checked:bg-win-blueDark"></div>
+                    </div>
+                </label>
+
+                <!-- Interruptor: Solo carpeta contenedora -->
+                <label class="lg:col-span-4 flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-neutral-800/60 border border-slate-200/80 dark:border-neutral-700/80 cursor-pointer hover:border-slate-300 dark:hover:border-neutral-600 transition-colors select-none">
+                    <div class="pr-3">
+                        <span class="block text-xs sm:text-sm font-medium">Solo carpeta contenedora</span>
+                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Recorta el nombre del archivo final</span>
+                    </div>
+                    <div class="relative inline-flex items-center shrink-0">
+                        <input type="checkbox" id="optFolderOnly" class="sr-only peer">
+                        <div class="w-9 h-5 bg-slate-300 dark:bg-neutral-600 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-win-blue dark:peer-checked:bg-win-blueDark"></div>
+                    </div>
+                </label>
+            </div>
+
+            <!-- Divisor visual -->
+            <div class="border-t border-win-borderLight dark:border-win-borderDark"></div>
+
+            <!-- Sección de Salida -->
+            <div class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-200">Rutas limpias listas para Ejecutar</h2>
+                        <span id="pathCountBadge" class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">0 rutas</span>
+                    </div>
+
+                    <button id="copyAllBtn" type="button" disabled class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm text-white bg-win-blue hover:bg-win-blueHover dark:bg-win-blueDark dark:hover:bg-win-blueDarkHover dark:text-slate-950 shadow-sm transition-all active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed">
+                        <svg id="copyAllIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                        <svg id="checkAllIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                        <span id="copyAllBtnText">Copiar todas</span>
+                    </button>
+                </div>
+
+                <!-- Lista interactiva de rutas limpias (copia individual) -->
+                <div id="outputContainer" class="rounded-xl border border-slate-200 dark:border-neutral-700/80 bg-emerald-50/30 dark:bg-emerald-950/15 overflow-hidden">
+                    <div id="outputEmpty" class="p-6 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                        Las rutas detectadas y normalizadas aparecerán aquí listas para copiar una por una o todas juntas.
+                    </div>
+                    <ul id="outputList" class="divide-y divide-slate-200/80 dark:divide-neutral-700/70 hidden"></ul>
+                </div>
+            </div>
+        </main>
+
+        <!-- Historial Persistente en localStorage -->
+        <section class="mt-7">
+            <div class="flex items-center justify-between mb-3 px-1">
+                <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+                    Historial reciente
+                </h2>
+                <button id="clearHistoryBtn" type="button" class="text-xs font-medium text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400 transition-colors hidden">
+                    Borrar historial
+                </button>
+            </div>
+
+            <div class="bg-win-cardLight dark:bg-win-cardDark border border-win-borderLight dark:border-win-borderDark rounded-2xl overflow-hidden shadow-sm">
+                <div id="historyEmpty" class="p-5 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                    Las rutas que copies se guardarán aquí para reutilizarlas rápidamente.
+                </div>
+                <ul id="historyList" class="divide-y divide-win-borderLight dark:divide-win-borderDark hidden"></ul>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Pie de página -->
+    <footer class="py-5 text-center text-xs text-slate-400 dark:text-neutral-500">
+        Procesamiento 100% local en tu navegador • Compatible con artefactos de csrss.exe, DiagTrack y Prefetch (SysMain)
+    </footer>
+
+    <!-- Notificación Toast (sin alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-16 opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-medium shadow-lg">
+        <span id="toastMessage">¡Copiado!</span>
+    </div>
+
+    <script>
+        // --- Referencias al DOM ---
+        const themeToggle = document.getElementById('themeToggle');
+        const inputPaths = document.getElementById('inputPaths');
+        const pasteBtn = document.getElementById('pasteBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const filterStatusBadge = document.getElementById('filterStatusBadge');
+        const filterAlertBanner = document.getElementById('filterAlertBanner');
+        const filterAlertText = document.getElementById('filterAlertText');
+
+        const driveButtons = document.querySelectorAll('.drive-btn');
+        const optAutoQuotes = document.getElementById('optAutoQuotes');
+        const optFolderOnly = document.getElementById('optFolderOnly');
+
+        const pathCountBadge = document.getElementById('pathCountBadge');
+        const copyAllBtn = document.getElementById('copyAllBtn');
+        const copyAllBtnText = document.getElementById('copyAllBtnText');
+        const copyAllIcon = document.getElementById('copyAllIcon');
+        const checkAllIcon = document.getElementById('checkAllIcon');
+        const outputEmpty = document.getElementById('outputEmpty');
+        const outputList = document.getElementById('outputList');
+
+        const historyEmpty = document.getElementById('historyEmpty');
+        const historyList = document.getElementById('historyList');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+
+        // --- Estado global ---
+        const HISTORY_KEY = 'win_forensic_path_history';
+        const DRIVE_KEY = 'win_forensic_selected_drive';
+        const THEME_KEY = 'win_forensic_theme';
+        const MAX_HISTORY_ITEMS = 15;
+
+        let selectedDrive = 'C:';
+        let currentCleanedPaths = [];
+
+        // --- Gestión de Tema (Claro / Oscuro) ---
+        function initTheme() {
+            const saved = localStorage.getItem(THEME_KEY);
+            if (saved === 'light') {
+                document.documentElement.classList.remove('dark');
+            } else if (saved === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+        }
+
+        themeToggle.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+        });
+
+        // --- Selector rápido de unidad (C: a G:) ---
+        function updateDriveUI(drive) {
+            selectedDrive = drive;
+            localStorage.setItem(DRIVE_KEY, drive);
+            driveButtons.forEach(btn => {
+                const isActive = btn.dataset.drive === drive;
+                btn.className = isActive
+                    ? 'drive-btn py-1.5 rounded-lg text-xs font-mono font-semibold transition-all bg-win-blue text-white dark:bg-win-blueDark dark:text-slate-950 shadow-sm'
+                    : 'drive-btn py-1.5 rounded-lg text-xs font-mono font-semibold transition-all bg-white dark:bg-neutral-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-neutral-600 hover:bg-slate-100 dark:hover:bg-neutral-600';
+            });
+        }
+
+        driveButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                updateDriveUI(btn.dataset.drive);
+                processInput(false);
+            });
+        });
+
+        // --- Notificaciones Toast ---
+        let toastTimeout;
+        function showToast(message, type = 'default') {
+            toastMessage.textContent = message;
+            toast.className = 'fixed bottom-5 right-5 z-50 transform transition-all duration-300 flex items-center gap-2 px-4 py-3 rounded-xl text-xs sm:text-sm font-medium shadow-lg ';
+            if (type === 'warning') {
+                toast.className += 'bg-amber-600 text-white';
+            } else if (type === 'error') {
+                toast.className += 'bg-red-600 text-white';
+            } else {
+                toast.className += 'bg-slate-900 dark:bg-white text-white dark:text-slate-900';
+            }
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-16', 'opacity-0', 'pointer-events-none');
+            }, 2600);
+        }
+
+        // --- Aviso visual de filtrado ---
+        function setFilterBanner(message, type = 'warning', badgeText = '') {
+            if (!message) {
+                filterAlertBanner.classList.add('hidden');
+                filterStatusBadge.classList.add('hidden');
+                return;
+            }
+            filterAlertText.textContent = message;
+            filterAlertBanner.className = 'mt-2.5 px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-2 border transition-all ';
+            filterStatusBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full transition-all ';
+
+            if (type === 'error') {
+                filterAlertBanner.className += 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/30 dark:text-red-300 dark:border-red-900/50';
+                filterStatusBadge.className += 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300';
+                filterStatusBadge.textContent = badgeText || 'Texto descartado';
+            } else {
+                filterAlertBanner.className += 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-900/50';
+                filterStatusBadge.className += 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300';
+                filterStatusBadge.textContent = badgeText || 'Texto basura eliminado';
+            }
+        }
+
+        // --- Extractor estricto de rutas forenses y estándar de Windows ---
+        function extractForensicPaths(rawText) {
+            if (!rawText) return { paths: [], discardedLines: 0, hadExtraNoise: false };
+
+            // Limpiar caracteres nulos e invisibles comunes en volcados de memoria
+            const sanitized = rawText.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u200B-\u200D\uFEFF]/g, ' ');
+
+            // Expresión regular especializada en:
+            // 1. \\?\UNC\servidor\recurso\...
+            // 2. \??\... o \\?\...
+            // 3. \Device\HarddiskVolumeX\... (csrss.exe / Prefetch / SysMain)
+            // 4. \SystemRoot\... o SystemRoot\...
+            // 5. file:///...
+            // 6. Variables de entorno: %APPDATA%\..., %USERPROFILE%\..., etc.
+            // 7. Rutas locales: C:\... o D:/...
+            // 8. Rutas UNC: \\servidor\carpeta\...
+            const forensicRegex = /(?:\\\\\?\\UNC\\[^\r\n<>|"*?]+)|(?:\\\?\?\\[a-zA-Z]:[\\/][^\r\n<>|"*?]+)|(?:\\\\\?\\[a-zA-Z]:[\\/][^\r\n<>|"*?]+)|(?:\\Device\\HarddiskVolume\d+[\\/][^\r\n<>|"*?]+)|(?:\\?SystemRoot[\\/][^\r\n<>|"*?]+)|(?:file:\/\/\/?[a-zA-Z]:[\\/][^\r\n<>|"*?]+)|(?:%[a-zA-Z0-9_()\-]+%[\\/][^\r\n<>|"*?]+)|(?:[a-zA-Z]:[\\/][^\r\n<>|"*?]+)|(?:\\\\[a-zA-Z0-9.\-_]+\\[^\r\n<>|"*?]+)/gi;
+
+            // Palabras o delimitadores basura comunes al final de una ruta en logs/dumps
+            const trailingJunk = /(?:\s*(?:\||;|,|\)|\]|\}|::|->|=>|\s+[-–—]\s+).*$)|(?:\s+(?:por\s+favor|gracias|revisa|pid:|tid:|size:|hash:|sha256:|md5:|created:|modified:|accessed:).*$)/i;
+
+            const lines = sanitized.split(/\r?\n/);
+            const found = [];
+            let discardedLines = 0;
+            let hadExtraNoise = false;
+
+            for (const line of lines) {
+                const trimmedLine = line.trim();
+                if (!trimmedLine) continue;
+
+                const lineMatches = trimmedLine.match(forensicRegex);
+                if (!lineMatches || lineMatches.length === 0) {
+                    discardedLines++;
+                    continue;
+                }
+
+                let matchedCharsInLine = 0;
+                for (let candidate of lineMatches) {
+                    candidate = candidate.trim().replace(/^["'“”]+|["'“”]+$/g, '');
+                    candidate = candidate.replace(trailingJunk, '').replace(/[.,;:!?)\]]+$/, '').trim();
+
+                    // Descartar coincidencias demasiado cortas o falsos positivos
+                    if (candidate.length >= 4) {
+                        found.push(candidate);
+                        matchedCharsInLine += candidate.length;
+                    }
+                }
+
+                // Detectar si la línea contenía texto basura alrededor de la ruta
+                if (trimmedLine.length > matchedCharsInLine + 2) {
+                    hadExtraNoise = true;
+                }
+            }
+
+            // Eliminar duplicados preservando el orden
+            return {
+                paths: [...new Set(found)],
+                discardedLines,
+                hadExtraNoise
+            };
+        }
+
+        // --- Normalizador de una ruta individual para "Ejecutar" (Win + R) ---
+        function normalizePath(rawPath) {
+            let p = rawPath.trim();
+            if (!p) return '';
+
+            // 1. Quitar comillas envolventes existentes
+            p = p.replace(/^["'“”]+|["'“”]+$/g, '').trim();
+
+            // 2. Decodificar file:/// y caracteres URL (%20, etc.)
+            p = p.replace(/^file:\/\/\/?/i, '');
+            try {
+                p = decodeURIComponent(p);
+            } catch (e) {
+                p = p.replace(/%20/g, ' ');
+            }
+
+            // 3. Normalizar todas las barras a barra invertida '\'
+            p = p.replace(/\//g, '\\');
+
+            // 4. Convertir prefijos NT de Csrss.exe, DiagTrack y Prefetch
+            // \\?\UNC\servidor\recurso -> \\servidor\recurso
+            if (/^\\\\\?\\UNC\\/i.test(p)) {
+                p = '\\\\' + p.replace(/^\\\\\?\\UNC\\/i, '');
+            }
+            // \??\C:\... o \\?\C:\... -> C:\...
+            p = p.replace(/^\\\?\?\\/, '');
+            p = p.replace(/^\\\\\?\\/, '');
+
+            // \Device\HarddiskVolumeX\... -> [selectedDrive]\...
+            p = p.replace(/^\\Device\\HarddiskVolume\d+\\/i, `${selectedDrive}\\`);
+
+            // \SystemRoot\... o SystemRoot\... -> C:\Windows\...
+            p = p.replace(/^\\?SystemRoot\\/i, `${selectedDrive}\\Windows\\`);
+
+            // 5. Colapsar barras duplicadas preservando el prefijo UNC si aplica
+            const isUnc = p.startsWith('\\\\');
+            if (isUnc) {
+                p = '\\\\' + p.replace(/^\\+/, '').replace(/\\{2,}/g, '\\');
+            } else {
+                p = p.replace(/\\{2,}/g, '\\');
+            }
+
+            // 6. Letra de unidad en mayúscula (c:\ -> C:\)
+            if (/^[a-z]:\\/i.test(p) || /^[a-z]:$/i.test(p)) {
+                p = p.charAt(0).toUpperCase() + p.slice(1);
+            }
+
+            // 7. Recortar el archivo para abrir solo la carpeta contenedora (opcional)
+            if (optFolderOnly.checked) {
+                const isRootDrive = /^[A-Z]:\\$/i.test(p);
+                if (!isRootDrive) {
+                    const lastSlash = p.lastIndexOf('\\');
+                    if (lastSlash !== -1) {
+                        const afterPrefix = isUnc ? p.slice(2) : p;
+                        const canTrim = isUnc ? afterPrefix.includes('\\') : true;
+                        if (canTrim) {
+                            if (lastSlash === 2 && /^[A-Z]:/i.test(p)) {
+                                p = p.slice(0, 3);
+                            } else if (lastSlash > 0) {
+                                p = p.slice(0, lastSlash);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 8. Añadir comillas automáticas si la ruta contiene espacios
+            if (optAutoQuotes.checked && /\s/.test(p)) {
+                p = `"${p.replace(/^"+|"+$/g, '')}"`;
+            }
+
+            return p;
+        }
+
+        // --- Etiqueta de origen probable para orientación visual ---
+        function detectSourceTag(rawPath) {
+            if (/\\Device\\HarddiskVolume\d+/i.test(rawPath)) return 'NT / Prefetch';
+            if (/^\\\?\?\\|^\\\\\?\\/i.test(rawPath)) return 'Prefijo NT';
+            if (/^\\?SystemRoot\\/i.test(rawPath)) return 'SystemRoot';
+            if (/^%[a-zA-Z0-9_()\-]+%/i.test(rawPath)) return 'Variable';
+            if (/^\\\\/.test(rawPath)) return 'Red UNC';
+            return 'Estándar';
+        }
+
+        // --- Procesar entrada y actualizar UI ---
+        function processInput(fromPaste = false) {
+            const rawText = inputPaths.value;
+            if (!rawText.trim()) {
+                currentCleanedPaths = [];
+                renderOutputList([]);
+                if (!fromPaste) setFilterBanner('');
+                return;
+            }
+
+            const { paths, discardedLines, hadExtraNoise } = extractForensicPaths(rawText);
+
+            // Ninguna ruta válida encontrada
+            if (paths.length === 0) {
+                currentCleanedPaths = [];
+                renderOutputList([]);
+                if (fromPaste) {
+                    const count = Math.max(discardedLines, 1);
+                    inputPaths.value = '';
+                    setFilterBanner(`Se descartaron ${count} línea(s)/fragmento(s) porque no contenían rutas válidas de Windows.`, 'error', `${count} descartada(s)`);
+                    showToast('Texto descartado: no es una ruta válida', 'error');
+                } else {
+                    setFilterBanner('No se detecta ninguna ruta válida (ej. \\Device\\HarddiskVolume3\\..., \\??\\C:\\..., \\SystemRoot\\..., C:\\...).', 'error', 'Sin rutas');
+                }
+                return;
+            }
+
+            // Auto-limpieza estricta al pegar si había líneas o texto basura alrededor
+            if (fromPaste && (discardedLines > 0 || hadExtraNoise)) {
+                inputPaths.value = paths.join('\n');
+                const detail = discardedLines > 0
+                    ? `Se conservaron ${paths.length} ruta(s) y se borraron ${discardedLines} línea(s) sin rutas.`
+                    : `Se extrajeron ${paths.length} ruta(s) y se eliminó el texto basura alrededor.`;
+                const badge = discardedLines > 0 ? `${discardedLines} descartada(s)` : 'Limpiado';
+                setFilterBanner(detail, 'warning', badge);
+                showToast(`Texto basura eliminado (${paths.length} ruta(s) lista(s))`, 'warning');
+            } else if (!fromPaste && (discardedLines > 0 || hadExtraNoise)) {
+                setFilterBanner(`Se omitirán ${discardedLines} línea(s) sin ruta y el texto extra en la salida.`, 'warning', 'Filtrando');
+            } else {
+                setFilterBanner('');
+            }
+
+            const normalizedItems = paths.map(raw => ({
+                clean: normalizePath(raw),
+                tag: detectSourceTag(raw)
+            })).filter(item => item.clean.length > 0);
+
+            // Deduplicar por resultado limpio
+            const seen = new Set();
+            currentCleanedPaths = normalizedItems.filter(item => {
+                if (seen.has(item.clean)) return false;
+                seen.add(item.clean);
+                return true;
+            });
+
+            renderOutputList(currentCleanedPaths);
+        }
+
+        // --- Renderizar lista de rutas limpias ---
+        function renderOutputList(items) {
+            outputList.innerHTML = '';
+
+            if (items.length === 0) {
+                outputEmpty.classList.remove('hidden');
+                outputList.classList.add('hidden');
+                copyAllBtn.disabled = true;
+                pathCountBadge.classList.add('hidden');
+                return;
+            }
+
+            outputEmpty.classList.add('hidden');
+            outputList.classList.remove('hidden');
+            copyAllBtn.disabled = false;
+            pathCountBadge.textContent = items.length === 1 ? '1 ruta' : `${items.length} rutas`;
+            pathCountBadge.classList.remove('hidden');
+
+            items.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between gap-3 px-4 py-3 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/30 transition-colors';
+
+                const left = document.createElement('div');
+                left.className = 'min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5';
+
+                const badge = document.createElement('span');
+                badge.className = 'w-fit shrink-0 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-neutral-700/80 text-slate-600 dark:text-slate-300';
+                badge.textContent = item.tag;
+
+                const code = document.createElement('code');
+                code.className = 'font-mono text-xs sm:text-sm text-emerald-900 dark:text-emerald-200 break-all select-all';
+                code.textContent = item.clean;
+
+                left.appendChild(badge);
+                left.appendChild(code);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-600 hover:bg-win-blue hover:text-white hover:border-win-blue dark:hover:bg-win-blueDark dark:hover:text-slate-950 dark:hover:border-win-blueDark text-slate-700 dark:text-slate-200 transition-colors';
+                btn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    <span>Copiar</span>
+                `;
+                btn.addEventListener('click', () => {
+                    if (copyText(item.clean)) {
+                        saveToHistory([item.clean]);
+                        showToast('¡Copiada! Presiona Win + R y pega');
+                        const label = btn.querySelector('span');
+                        label.textContent = '¡Listo!';
+                        setTimeout(() => { label.textContent = 'Copiar'; }, 1400);
+                    }
+                });
+
+                li.appendChild(left);
+                li.appendChild(btn);
+                outputList.appendChild(li);
+            });
+        }
+
+        // --- Copiado confiable al portapapeles ---
+        function copyText(text) {
+            if (!text) return false;
+            try {
+                const temp = document.createElement('textarea');
+                temp.value = text;
+                temp.style.position = 'fixed';
+                temp.style.left = '-9999px';
+                temp.style.top = '0';
+                document.body.appendChild(temp);
+                temp.focus();
+                temp.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(temp);
+                return ok;
+            } catch (err) {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text);
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        // --- Historial persistente en localStorage ---
+        function getHistory() {
+            try {
+                const raw = localStorage.getItem(HISTORY_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveToHistory(entries) {
+            if (!entries || entries.length === 0) return;
+            let history = getHistory();
+            [...entries].reverse().forEach(entry => {
+                const val = entry.trim();
+                if (!val) return;
+                history = history.filter(item => item !== val);
+                history.unshift(val);
+            });
+            history = history.slice(0, MAX_HISTORY_ITEMS);
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+            } catch (e) {
+                // Ignorar límite de cuota
+            }
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const history = getHistory();
+            historyList.innerHTML = '';
+
+            if (history.length === 0) {
+                historyEmpty.classList.remove('hidden');
+                historyList.classList.add('hidden');
+                clearHistoryBtn.classList.add('hidden');
+                return;
+            }
+
+            historyEmpty.classList.add('hidden');
+            historyList.classList.remove('hidden');
+            clearHistoryBtn.classList.remove('hidden');
+
+            history.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-neutral-800/60 transition-colors';
+
+                const span = document.createElement('span');
+                span.className = 'font-mono text-xs text-slate-700 dark:text-slate-300 truncate flex-1';
+                span.title = item;
+                span.textContent = item;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-win-blue hover:text-white dark:bg-neutral-700 dark:hover:bg-win-blueDark dark:hover:text-slate-950 text-slate-700 dark:text-slate-200 transition-colors';
+                btn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    Copiar
+                `;
+                btn.addEventListener('click', () => {
+                    if (copyText(item)) {
+                        showToast('Ruta copiada del historial');
+                    }
+                });
+
+                li.appendChild(span);
+                li.appendChild(btn);
+                historyList.appendChild(li);
+            });
+        }
+
+        // --- Eventos ---
+        inputPaths.addEventListener('input', () => processInput(false));
+        inputPaths.addEventListener('paste', () => {
+            setTimeout(() => processInput(true), 15);
+        });
+        optAutoQuotes.addEventListener('change', () => processInput(false));
+        optFolderOnly.addEventListener('change', () => processInput(false));
+
+        pasteBtn.addEventListener('click', async () => {
+            try {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    const text = await navigator.clipboard.readText();
+                    inputPaths.value = text;
+                    processInput(true);
+                } else {
+                    inputPaths.focus();
+                    showToast('Presiona Ctrl + V para pegar');
+                }
+            } catch (e) {
+                inputPaths.focus();
+                showToast('Permiso denegado: presiona Ctrl + V');
+            }
+        });
+
+        clearBtn.addEventListener('click', () => {
+            inputPaths.value = '';
+            setFilterBanner('');
+            processInput(false);
+            inputPaths.focus();
+        });
+
+        let copyAllTimeout;
+        copyAllBtn.addEventListener('click', () => {
+            if (currentCleanedPaths.length === 0) return;
+            const list = currentCleanedPaths.map(i => i.clean);
+            if (copyText(list.join('\n'))) {
+                saveToHistory(list);
+                copyAllBtnText.textContent = '¡Copiadas!';
+                copyAllIcon.classList.add('hidden');
+                checkAllIcon.classList.remove('hidden');
+                showToast('¡Todas las rutas copiadas! Usa Win + R');
+
+                clearTimeout(copyAllTimeout);
+                copyAllTimeout = setTimeout(() => {
+                    copyAllBtnText.textContent = 'Copiar todas';
+                    copyAllIcon.classList.remove('hidden');
+                    checkAllIcon.classList.add('hidden');
+                }, 1800);
+            }
+        });
+
+        clearHistoryBtn.addEventListener('click', () => {
+            localStorage.removeItem(HISTORY_KEY);
+            renderHistory();
+            showToast('Historial borrado');
+        });
+
+        // --- Inicialización ---
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            const savedDrive = localStorage.getItem(DRIVE_KEY);
+            if (savedDrive && ['C:', 'D:', 'E:', 'F:', 'G:'].includes(savedDrive)) {
+                updateDriveUI(savedDrive);
+            }
+            renderHistory();
+            processInput(false);
+        });
+    </script>
+</body>
+</html>
